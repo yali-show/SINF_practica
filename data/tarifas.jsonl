@@ -1,0 +1,3 @@
+{"_id": "TAR-BASE", "tipo": "base", "precio_por_minuto": 0.18, "cargos_adicionales": {"desbloqueo": 1.0}}
+{"_id": "TAR-PREM", "tipo": "premium", "precio_por_minuto": 0.15, "cargos_adicionales": {"desbloqueo": 0.5}}
+{"_id": "TAR-NIGHT", "tipo": "nocturno", "precio_por_minuto": 0.2, "cargos_adicionales": {"suplemento_nocturno": 0.1}}

@@ -1,0 +1,4 @@
+cassandra-driver==3.28.0
+pymongo==4.6.0
+pandas==2.1.4
+python-dateutil==2.8.2

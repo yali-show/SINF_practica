@@ -1,0 +1,12 @@
+{"_id": "STA-001", "nombre": "Estación Sol", "capacidad_max": 23, "ubicacion": {"type": "Point", "coordinates": [-3.693434, 40.466606]}, "barrio": "Centro", "ciudad": "Madrid"}
+{"_id": "STA-002", "nombre": "Estación Atocha", "capacidad_max": 18, "ubicacion": {"type": "Point", "coordinates": [-3.672293, 40.436762]}, "barrio": "Salamanca", "ciudad": "Madrid"}
+{"_id": "STA-003", "nombre": "Estación Chamartín", "capacidad_max": 17, "ubicacion": {"type": "Point", "coordinates": [-3.74651, 40.457221]}, "barrio": "Chamberí", "ciudad": "Madrid"}
+{"_id": "STA-004", "nombre": "Estación Bernabéu", "capacidad_max": 17, "ubicacion": {"type": "Point", "coordinates": [-3.691174, 40.464297]}, "barrio": "Retiro", "ciudad": "Madrid"}
+{"_id": "STA-005", "nombre": "Estación Retiro Norte", "capacidad_max": 15, "ubicacion": {"type": "Point", "coordinates": [-3.705103, 40.387329]}, "barrio": "Arganzuela", "ciudad": "Madrid"}
+{"_id": "STA-006", "nombre": "Estación Retiro Sur", "capacidad_max": 37, "ubicacion": {"type": "Point", "coordinates": [-3.764445, 40.40679]}, "barrio": "Tetuán", "ciudad": "Madrid"}
+{"_id": "STA-007", "nombre": "Estación Prado", "capacidad_max": 33, "ubicacion": {"type": "Point", "coordinates": [-3.643706, 40.425397]}, "barrio": "Moncloa-Aravaca", "ciudad": "Madrid"}
+{"_id": "STA-008", "nombre": "Estación La Latina", "capacidad_max": 39, "ubicacion": {"type": "Point", "coordinates": [-3.735778, 40.439462]}, "barrio": "Usera", "ciudad": "Madrid"}
+{"_id": "STA-009", "nombre": "Estación Callao", "capacidad_max": 25, "ubicacion": {"type": "Point", "coordinates": [-3.774242, 40.398678]}, "barrio": "Carabanchel", "ciudad": "Madrid"}
+{"_id": "STA-010", "nombre": "Estación Goya", "capacidad_max": 39, "ubicacion": {"type": "Point", "coordinates": [-3.66117, 40.423988]}, "barrio": "Moratalaz", "ciudad": "Madrid"}
+{"_id": "STA-011", "nombre": "Estación Cuatro Caminos", "capacidad_max": 18, "ubicacion": {"type": "Point", "coordinates": [-3.677354, 40.447349]}, "barrio": "Puente de Vallecas", "ciudad": "Madrid"}
+{"_id": "STA-012", "nombre": "Estación Moncloa", "capacidad_max": 23, "ubicacion": {"type": "Point", "coordinates": [-3.662572, 40.395768]}, "barrio": "San Blas-Canillejas", "ciudad": "Madrid"}

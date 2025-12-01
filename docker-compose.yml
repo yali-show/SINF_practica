@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  cassandra:
+    image: cassandra:4.1
+    container_name: cityride-cassandra
+    ports:
+      - "9042:9042"
+    environment:
+      - CASSANDRA_CLUSTER_NAME=CityRideCluster
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_RACK=rack1
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "describe keyspaces"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - cityride-network
+
+  mongodb:
+    image: mongo:6.0
+    container_name: cityride-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=password
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - cityride-network
+
+  python-app:
+    build: .
+    container_name: cityride-python-app
+    depends_on:
+      cassandra:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      - ./cassandra_app:/app/cassandra_app
+      - ./mongodb:/app/mongodb
+
+    networks:
+      - cityride-network
+    environment:
+      - CASSANDRA_HOST=cassandra
+      - MONGODB_HOST=mongodb
+
+volumes:
+  cassandra_data:
+  mongodb_data:
+
+networks:
+  cityride-network:
+    driver: bridge
