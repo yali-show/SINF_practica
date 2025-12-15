@@ -1,0 +1,146 @@
+============================================================
+GUÍA DE REFERENCIA RÁPIDA PARA EXAMEN - CITYRIDE
+============================================================
+
+1. CASSANDRA (Modelo Orientado a la Consulta)
+------------------------------------------------------------
+El secreto es el CLUSTERING KEY. Diseña la tabla para la consulta.
+
+A. CONEXIÓN Y ESTRUCTURA (cityride_cassandra.py)
+--------------------------------------------------
+* Conexión: Usa 'cassandra' como host (Docker). Cluster().connect().
+* Keyspace: 'cityride'.
+* Tablas: Creadas con CREATE TABLE IF NOT EXISTS.
+
+B. MODELADO DE DATOS (El punto más crítico)
+------------------------------------------
+PRIMARY KEY ((Partition Key), Clustering Column 1, Clustering Column 2)
+
+* PARTITION KEY (Doble paréntesis (()):
+    - Define dónde se almacena el dato (nodo).
+    - DEBE USARSE SIEMPRE en la cláusula WHERE.
+    - Ejemplo: PRIMARY KEY ((vehicle_id, date), timestamp) -> La consulta SIEMPRE debe incluir vehicle_id Y date.
+
+* CLUSTERING COLUMNS (Fuera de paréntesis):
+    - Define el orden de los datos DENTRO de la Partición.
+    - Permite ordenar y filtrar por rango.
+    - Ejemplo: CLUSTERING ORDER BY (timestamp DESC) -> La columna timestamp está ordenada descendentemente.
+    - Uso: `WHERE ... AND timestamp >= inicio AND timestamp <= fin` (Query 2).
+
+* Consultas Eficientes:
+    - Siempre filtrar por Partition Key.
+    - Evitar ALLOW FILTERING (es lento, solo para pruebas/casos muy específicos donde no se puede modelar).
+
+C. CARGA DE DATOS (Loader)
+--------------------------
+* `session.prepare()`: Prepara la sentencia INSERT para su reutilización.
+* `BatchStatement()`: Agrupa múltiples INSERTs en una sola petición para mayor eficiencia.
+
+2. MONGODB (Modelo Orientado a Documentos/JSON)
+------------------------------------------------------------
+El secreto es la AGREGACIÓN (Pipeline) y los ÍNDICES.
+
+A. CONEXIÓN Y ESTRUCTURA (cityride_mongo.py)
+--------------------------------------------
+* Conexión: Usa el URI con credenciales (ajustar si es necesario: mongodb://admin:password@mongodb:27017/).
+* Colecciones: Similares a tablas (vehicles, users, stations, etc.).
+
+B. ÍNDICES (Cruciales para rendimiento)
+--------------------------------------
+* Estándar: `collection.create_index([(field, ASCENDING)])` (Para WHERE y SORT).
+* Geoespacial: `collection.create_index([('ubicacion', GEOSPHERE)])` (Para búsquedas de cercanía $near).
+
+C. CONSULTAS CLAVE
+------------------
+* Búsqueda Básica (`find`):
+    - Se usa un diccionario de criterios.
+    - Ejemplo: `self.db['vehicles'].find({'estado_general': {'$ne': 'operativo'}})` (Query 2).
+
+* Búsqueda Geoespacial (`$near`):
+    - Requiere índice GEOSPHERE.
+    - Ejemplo: Usado en Query 1 para encontrar estaciones cercanas.
+
+* Agregación (`aggregate`):
+    - Usa un 'pipeline' (lista de diccionarios) para operaciones complejas.
+    - Etapas clave: $match (filtro), $group (agrupación/conteo), $lookup (JOIN/Unión).
+
+------------------------------------------------------------
+3. RESOLUCIÓN DE EXAMEN (Batería Baja + Barrio en MongoDB)
+------------------------------------------------------------
+Objetivo: Vehículos con `nivel_bateria < 20%` y el `barrio` de la estación actual.
+
+* REQUERIMIENTOS:
+    - Colección `vehicles` tiene: `nivel_bateria` y `estacion_actual` (ID).
+    - Colección `stations` tiene: `_id` (Estación ID) y `barrio`.
+
+* SOLUCIÓN: Usar un pipeline de Agregación con $MATCH y $LOOKUP.
+
+CÓDIGO A INSERTAR EN `cityride_mongo.py` (Clase MongoDBQueries):
+
+```python
+    def q_examen_baja_bateria(self):
+        """[EXAMEN] Vehículos con Batería < 20% y su Barrio"""
+        print("\n[EXAMEN] Vehículos con Batería < 20% y su Barrio:")
+        pipeline = [
+            # 1. Filtra vehículos con baja batería
+            { '$match': {'nivel_bateria': {'$lt': 20.0}} },
+
+            # 2. Une (JOIN) con la colección 'stations' (Estaciones)
+            {
+                '$lookup': {
+                    'from': 'stations',
+                    'localField': 'estacion_actual', # Campo en 'vehicles'
+                    'foreignField': '_id',          # Campo para unir en 'stations'
+                    'as': 'station_info'            # Nombre del array resultante
+                }
+            },
+
+            # 3. Desanida la información de la estación (el lookup devuelve un array)
+            { '$unwind': '$station_info' },
+
+            # 4. Proyecta (Selecciona) los campos finales
+            { '$project': {
+                '_id': 1,
+                'nivel_bateria': 1,
+                'barrio': '$station_info.barrio' # Extrae el barrio de la estación
+            }}
+        ]
+
+        results = list(self.db['vehicles'].aggregate(pipeline))
+
+        if not results: print("   (Sin vehículos con batería < 20%)")
+        for r in results:
+            print(f"   - {r.get('_id')}: {r.get('nivel_bateria')}% en {r.get('barrio')}")
+
+
+============================================================
+4. ESQUEMA DE DATOS Y USO (Tablas y Colecciones)
+============================================================
+
+A. CASSANDRA (Tablas y Modelado Orientado a la Consulta)
+------------------------------------------------------------
+Diseñadas para consultas específicas basadas en Partition Key (PK) y Clustering Key (CK).
+
+| Nombre de Tabla | Propósito (Query) | Partition Key (PK) | Clustering Key (CK) | Columnas Clave |
+| :--- | :--- | :--- | :--- | :--- |
+| **telemetry_last_20** | Últimos registros de telemetría por vehículo y día. (Q1) | (vehicle_id, date) | timestamp (DESC) | latitude, longitude, battery_level, speed |
+| **gps_by_time_range** | Historial GPS por hora y vehículo. (Q2) | (vehicle_id, date, hour) | timestamp (DESC) | latitude, longitude |
+| **vehicle_trip_history** | Historial de viajes por vehículo. (Q3) | (vehicle_id) | start_date (DESC), start_time (DESC) | duration_min, origin_station, user_id, cost_eur |
+| **station_hourly_trips** | Métricas por estación y hora. (Q4, Q5) | (station_id, date) | hour | trip_count, total_duration |
+| **vehicle_current_status** | Estado actual de un vehículo. (Q6) | vehicle_id | - | latitude, battery_level, current_station, service_status |
+
+B. MONGODB (Colecciones y Campos Clave)
+------------------------------------------------------------
+Colecciones de documentos, con índices para facilitar la búsqueda, ordenamiento y geolocalización.
+
+| Nombre de Colección | Propósito | Campos Clave | Índices Importantes |
+| :--- | :--- | :--- | :--- |
+| **vehicles** | Información estática y estado actual de los vehículos. (Q2, Examen) | estacion_actual, estado_general, ubicacion, nivel_bateria | (estacion_actual, estado_general), ubicacion (GEOSPHERE) |
+| **users** | Información de usuarios y su plan. (Q3) | plan, fecha_alta, nombre, email | (plan, fecha_alta) |
+| **stations** | Información de las estaciones de servicio. (Q1, Q4, Examen) | ubicacion, barrio, nombre | ubicacion (GEOSPHERE), barrio |
+| **maintenance_tickets** | Tickets de mantenimiento abiertos/cerrados. (Q5) | estado, prioridad, vehiculo_id, motivo | (estado, prioridad), vehiculo_id |
+| **tarifas** | Tarifas y precios del servicio. (Q6) | tipo, precio_por_minuto, cargos_adicionales | - |
+
+
+
+
